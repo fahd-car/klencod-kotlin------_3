@@ -7,6 +7,12 @@ const testSaveBtn = document.getElementById("testSaveBtn");
 
 const CACHE_KEY = "pharmasim_drugs_cache_v1";
 
+function formatError(err) {
+  if (!err) return "خطأ غير معروف";
+  if (typeof err === "string") return err;
+  return err.message || err.code || String(err);
+}
+
 async function loadDrugs() {
   statusEl.textContent = "جاري جلب الأدوية من Firebase...";
   try {
@@ -16,21 +22,27 @@ async function loadDrugs() {
     statusEl.textContent = `تم تحميل ${drugs.length} دواءً من Firebase بنجاح`;
   } catch (error) {
     console.error("Error loading drugs:", error);
+    const errText = formatError(error);
     const cachedRaw = localStorage.getItem(CACHE_KEY);
+
     if (cachedRaw) {
       const cachedDrugs = JSON.parse(cachedRaw);
       renderDrugs(cachedDrugs);
-      statusEl.textContent = `تعذر الاتصال بالشبكة — عرض ${cachedDrugs.length} دواءً من الذاكرة المحلية`;
+      statusEl.textContent = `تعذر الاتصال (${errText}) — عرض ${cachedDrugs.length} دواءً من الذاكرة المحلية`;
     } else {
-      renderEmpty("تعذر جلب البيانات من Firebase. تأكد من وجود إنترنت، وضبط رابط databaseURL، وقواعد Realtime Database.");
-      statusEl.textContent = "فشل الاتصال بقاعدة البيانات";
+      renderEmpty(
+        `تعذر جلب البيانات من Firebase.\nالسبب: ${errText}\nتأكد من الإنترنت، رابط databaseURL، وقواعد Realtime Database.`
+      );
+      statusEl.textContent = `فشل الاتصال: ${errText}`;
     }
   }
 }
 
 function renderDrugs(drugs) {
   if (!Array.isArray(drugs) || drugs.length === 0) {
-    renderEmpty("قاعدة البيانات متصلة لكن المسار /drugs فارغ حالياً. ارفع ملف drugs.json في Realtime Database > Data.");
+    renderEmpty(
+      "قاعدة البيانات متصلة لكن المسار /drugs فارغ حالياً. ارفع ملف drugs.json في Realtime Database > Data."
+    );
     return;
   }
 
@@ -59,7 +71,7 @@ function renderDrugs(drugs) {
 }
 
 function renderEmpty(message) {
-  containerEl.innerHTML = `<div class="empty">${escapeHtml(message)}</div>`;
+  containerEl.innerHTML = `<div class="empty">${escapeHtml(message).replaceAll("\n", "<br>")}</div>`;
 }
 
 function escapeHtml(value) {
@@ -85,7 +97,8 @@ testSaveBtn.addEventListener("click", async () => {
     statusEl.textContent = "تم حفظ النتيجة التجريبية في /student_results بنجاح";
   } catch (err) {
     console.error("Save error:", err);
-    statusEl.textContent = "تعذر حفظ النتيجة — تحقق من صلاحيات الكتابة في Firebase";
+    const errText = formatError(err);
+    statusEl.textContent = `تعذر حفظ النتيجة (${errText}) — تحقق من صلاحيات الكتابة في Firebase`;
   }
 });
 
